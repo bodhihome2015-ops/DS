@@ -1,5 +1,5 @@
-import { ManufacturingApp } from "./components/manufacturing-app";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <ManufacturingApp />;
+  redirect("/design-camp");
 }

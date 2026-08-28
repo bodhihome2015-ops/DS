@@ -39,22 +39,15 @@ test("server-renders the residential product center", async () => {
 
 test("server-renders the replicated business workspace", async () => {
   const response = await render();
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-
-  const html = await response.text();
-  assert.match(html, /<title>博笛智家｜全链路业务管理<\/title>/);
-  assert.match(html, /博笛智家/);
-  assert.match(html, /经营总览/);
-  assert.match(html, /配置复刻/);
-  assert.match(html, /搜索 51 个功能/);
-  assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
+  assert.ok(response.status >= 300 && response.status < 400);
+  assert.equal(response.headers.get("location"), "/design-camp");
 });
 
 test("keeps the exported application definition connected", async () => {
-  const [definitionSource, pageSource, layoutSource] = await Promise.all([
+  const [definitionSource, pageSource, operationsSource, layoutSource] = await Promise.all([
     readFile(new URL("../app/data/app-definition.json", import.meta.url), "utf8"),
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/operations/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
   const definition = JSON.parse(definitionSource);
@@ -66,7 +59,9 @@ test("keeps the exported application definition connected", async () => {
   assert.equal(definition.forms.length, 30);
   assert.equal(definition.dataViews.length, 37);
   assert.equal(definition.processes.length, 62);
-  assert.match(pageSource, /<ManufacturingApp \/>/);
+  assert.match(pageSource, /redirect\("\/design-camp"\)/);
+  assert.match(operationsSource, /<ManufacturingApp \/>/);
+  assert.match(operationsSource, /此页面仅向已授权成员开放/);
   assert.match(layoutSource, /lang="zh-CN"/);
 });
 

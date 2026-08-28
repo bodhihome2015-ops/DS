@@ -89,7 +89,7 @@ export function DesignCamp() {
       {safeView === "outcomes" ? <OutcomesWorkspace /> : null}
       {safeView === "release" ? <ReleaseReadiness onNavigate={navigate} /> : null}
 
-      <footer className="camp-footer"><div><span>BD</span><strong>博笛智家 · 住宅产品研发中心</strong></div><p>所有户型、面积、效果与预算在正式对外使用前，必须经过现场、设计、工程、财务及版本审核。</p><Link href="/">返回全链路业务管理</Link></footer>
+      <footer className="camp-footer"><div><span>BD</span><strong>博笛智家 · 住宅产品研发中心</strong></div><p>所有户型、面积、效果与预算在正式对外使用前，必须经过现场、设计、工程、财务及版本审核。</p>{publicMode ? <button type="button" onClick={() => navigate("custom")}>生成需求提案</button> : <Link href="/operations">返回全链路业务管理</Link>}</footer>
     </main>
   );
 }

@@ -2511,6 +2511,13 @@ tbody tr:last-child td {
 .camp-footer > div strong { font-size: 12px; }
 .camp-footer p { max-width: 700px; margin: 0; color: rgba(255,255,255,.56); font-size: 10px; line-height: 1.6; }
 .camp-footer a { color: #fff; font-size: 11px; }
+.camp-footer > button { padding: 0; border: 0; color: #fff; background: transparent; font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+.operations-gate { display: grid; min-height: 100vh; padding: 30px; place-items: center; color: var(--camp-ink); background: #eee8dc; text-align: center; }
+.operations-gate > div { max-width: 680px; padding: 56px; border: 1px solid rgba(23,44,39,.18); background: rgba(255,255,255,.68); }
+.operations-gate > div > span { display: grid; width: 48px; height: 48px; margin: 0 auto 24px; place-items: center; color: #fff; background: var(--camp-forest); font-weight: 800; }
+.operations-gate h1 { margin: 8px 0 14px; font: 650 clamp(34px,4vw,54px)/1.15 "Noto Serif SC",serif; }
+.operations-gate > div > p:not(.camp-kicker) { margin: 0 0 24px; color: #65716d; font-size: 13px; line-height: 1.75; }
+.operations-gate .camp-button { display: inline-flex; align-items: center; text-decoration: none; }
 
 .camp-shell button:focus-visible,
 .camp-shell a:focus-visible,
