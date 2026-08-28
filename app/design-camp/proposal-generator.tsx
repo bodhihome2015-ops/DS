@@ -68,7 +68,7 @@ function pageCopy(pageNumber: string, brief: GeneratedBrief) {
   return copies[pageNumber];
 }
 
-export function ProposalGenerator() {
+export function ProposalGenerator({ publicMode = false }: { publicMode?: boolean }) {
   const [brief, setBrief] = useState(INITIAL_BRIEF);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [generated, setGenerated] = useState<GeneratedBrief | null>(null);
@@ -86,15 +86,17 @@ export function ProposalGenerator() {
     const snapshot = { ...brief };
     setGenerated(snapshot);
     try {
-      let stored: StoredFile | null = null;
-      if (attachment) stored = await uploadFile(attachment, { projectKey: "design-camp" });
-      await createRecord({
-        entityId: "design-camp-proposal",
-        title: `${brief.clientName} · ${brief.site}`,
-        status: brief.clientStage.startsWith("一级") ? "标准匹配" : "待内部评审",
-        data: { ...brief, attachment: stored, baseline: PRODUCT_DRAFT.id, baselineVersion: PRODUCT_DRAFT.version },
-        projectKey: "design-camp",
-      });
+      if (!publicMode) {
+        let stored: StoredFile | null = null;
+        if (attachment) stored = await uploadFile(attachment, { projectKey: "design-camp" });
+        await createRecord({
+          entityId: "design-camp-proposal",
+          title: `${brief.clientName} · ${brief.site}`,
+          status: brief.clientStage.startsWith("一级") ? "标准匹配" : "待内部评审",
+          data: { ...brief, attachment: stored, baseline: PRODUCT_DRAFT.id, baselineVersion: PRODUCT_DRAFT.version },
+          projectKey: "design-camp",
+        });
+      }
     } catch (saveError) {
       setError(`${saveError instanceof Error ? saveError.message : "保存失败"}；已在当前页面生成临时预览。`);
     } finally {
@@ -106,7 +108,7 @@ export function ProposalGenerator() {
   return (
     <div className="camp-page camp-custom-page">
       <section className="camp-page-hero camp-page-hero--custom">
-        <div><p className="camp-kicker">CUSTOM PROPOSAL BUILDER / 定制提案生成器</p><h1>先选产品底稿，再把客户差异变成一份可评审提案</h1><p>生成的是销售沟通与内部协同版本，不自动代替专业设计、结构审核、正式报价或施工图。</p></div>
+        <div><p className="camp-kicker">CUSTOM PROPOSAL BUILDER / 定制提案生成器</p><h1>先选产品底稿，再把客户差异变成一份可评审提案</h1><p>{publicMode ? "公开模式只在当前浏览器生成预览，不上传联系方式、地址或需求；刷新页面后内容不会保留。" : "生成的是销售沟通与内部协同版本，不自动代替专业设计、结构审核、正式报价或施工图。"}</p></div>
         <div className="camp-builder-steps" aria-label="生成步骤"><span className="is-active">1 需求</span><span>2 准入</span><span>3 生成</span><span>4 评审</span></div>
       </section>
 
@@ -170,10 +172,10 @@ export function ProposalGenerator() {
               <label className="camp-field--wide"><span>建造内容 / 服务范围</span><textarea rows={3} value={brief.constructionScope} onChange={(event) => setBrief({ ...brief, constructionScope: event.target.value })} placeholder="设计、报建配合、主体、门窗、机电、精装、庭院、软装分别由谁负责" /></label>
               <label className="camp-field--wide"><span>方案修改记录 / 设计约定</span><textarea rows={3} value={brief.changeNotes} onChange={(event) => setBrief({ ...brief, changeNotes: event.target.value })} placeholder="记录已确认的取舍、版本、修改原因与确认人；避免口头需求丢失" /></label>
               <label className="camp-field--wide"><span>客户原话 / 其他说明</span><textarea rows={3} value={brief.notes} onChange={(event) => setBrief({ ...brief, notes: event.target.value })} placeholder="记录使用场景与真实顾虑，不要只写功能名" /></label>
-              <label className="camp-field--wide"><span>现场照片、测绘、手绘或需求附件</span><input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.dwg,.dxf,.zip" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} /><small className="camp-field-help">建议含：四邻照片、入口道路、现状房屋、尺寸草图、审批资料；单次先上传一个打包文件。</small></label>
+              {!publicMode ? <label className="camp-field--wide"><span>现场照片、测绘、手绘或需求附件</span><input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.dwg,.dxf,.zip" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} /><small className="camp-field-help">建议含：四邻照片、入口道路、现状房屋、尺寸草图、审批资料；单次先上传一个打包文件。</small></label> : <div className="camp-public-privacy camp-field--wide"><strong>公开预览不接收附件</strong><p>需要设计团队分析现场照片、测绘、CAD 或审批资料时，请通过博笛顾问建立受权限保护的项目后再上传。</p></div>}
             </div>
           </details>
-          <div className="camp-builder-submit camp-field--wide"><button className="camp-button" type="submit" disabled={saving}>{saving ? "正在生成并保存…" : brief.clientStage.startsWith("一级") ? "生成标准匹配提案" : "生成 12 页提案草稿"}</button><p>系统先生成内容框架；专业图纸、效果图和 3D 入口仍需负责人补齐并审核。</p></div>
+          <div className="camp-builder-submit camp-field--wide"><button className="camp-button" type="submit" disabled={saving}>{saving ? (publicMode ? "正在生成…" : "正在生成并保存…") : brief.clientStage.startsWith("一级") ? "生成标准匹配提案" : "生成 12 页提案草稿"}</button><p>{publicMode ? "内容仅在本页生成；不会上传或保存你填写的信息。" : "系统先生成内容框架；专业图纸、效果图和 3D 入口仍需负责人补齐并审核。"}</p></div>
         </form>
 
         <aside className={`camp-permission-card camp-permission-card--${permission.tone}`}>
@@ -187,7 +189,7 @@ export function ProposalGenerator() {
 
       {generated ? (
         <section className="camp-generated" id="generated-proposal" aria-labelledby="generated-heading">
-          <div className="camp-section-heading"><div><p className="camp-kicker">GENERATED DRAFT / 已生成工作底稿</p><h2 id="generated-heading">{generated.clientName}住宅设计提案 · V0.1-DRAFT</h2></div><div className="camp-generated-actions"><span>待内部评审</span><button className="camp-button" type="button" onClick={() => window.print()}>打印 / 导出 PDF</button></div></div>
+          <div className="camp-section-heading"><div><p className="camp-kicker">GENERATED DRAFT / 已生成工作底稿</p><h2 id="generated-heading">{generated.clientName}住宅设计提案 · V0.1-DRAFT</h2></div><div className="camp-generated-actions"><span>{publicMode ? "本地临时预览" : "待内部评审"}</span><button className="camp-button" type="button" onClick={() => window.print()}>打印 / 导出 PDF</button></div></div>
           <div className="camp-generated-summary"><div><span>基准产品</span><strong>{generated.productId}</strong></div><div><span>宅基地</span><strong>{generated.site}</strong></div><div><span>家庭</span><strong>{generated.family}</strong></div><div><span>权限</span><strong>{permissionFor(generated.clientStage).title}</strong></div></div>
           <div className="camp-proposal-pages">{PROPOSAL_PAGES.map((page) => <article key={page.number} className={page.ready ? "is-structured" : "is-missing"}><div><span>{page.number}</span><small>{page.ready ? "内容框架已生成" : "待专业资料"}</small></div><h3>{page.title}</h3><p>{pageCopy(page.number, generated)}</p><footer>{page.redline}</footer></article>)}</div>
           <div className="camp-generated-warning"><strong>系统判断</strong><p>当前版本只完成结构化内容框架。缺平面图、外观、核心空间、团队信息和 3D 漫游，不满足外部正式展示与母版冻结条件。</p></div>

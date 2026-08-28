@@ -56,6 +56,11 @@ export async function getRecords(entityId: string) {
   return result.records;
 }
 
+export async function getPublicProducts() {
+  const result = await requestJson<{ records: BusinessRecord[] }>("/api/public-products");
+  return result.records;
+}
+
 export async function getRecordSummary() {
   return requestJson<RecordSummary>("/api/records?summary=1");
 }

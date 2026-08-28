@@ -21,6 +21,10 @@ const NAVIGATION: Array<[CampView, string, string]> = [
   ["release", "发布中心", "试用 · 协同 · 对客"],
 ];
 
+const PUBLIC_NAVIGATION = NAVIGATION.filter(([id]) => id === "library" || id === "custom");
+
+type SessionState = { authenticated: boolean; displayName?: string; role?: string };
+
 function viewFromHash(): CampView {
   if (typeof window === "undefined") return "overview";
   const value = window.location.hash.replace(/^#\/?/, "") as CampView;
@@ -30,12 +34,26 @@ function viewFromHash(): CampView {
 export function DesignCamp() {
   const [view, setView] = useState<CampView>("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [session, setSession] = useState<SessionState>({ authenticated: false });
 
   useEffect(() => {
     const sync = () => setView(viewFromHash());
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then(async (response) => response.json() as Promise<SessionState>)
+      .then((nextSession) => {
+        if (active) setSession(nextSession);
+      })
+      .catch(() => {
+        if (active) setSession({ authenticated: false });
+      });
+    return () => { active = false; };
   }, []);
 
   const navigate = (next: CampView) => {
@@ -45,7 +63,10 @@ export function DesignCamp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const context = NAVIGATION.find(([id]) => id === view);
+  const publicMode = session.authenticated === false;
+  const activeNavigation = publicMode ? PUBLIC_NAVIGATION : NAVIGATION;
+  const safeView = publicMode && view !== "library" && view !== "custom" ? "library" : view;
+  const context = activeNavigation.find(([id]) => id === safeView);
 
   return (
     <main className="camp-shell">
@@ -53,20 +74,20 @@ export function DesignCamp() {
         <button className="camp-mobile-menu" type="button" aria-label="打开功能导航" onClick={() => setMobileNavOpen((open) => !open)}>☰</button>
         <Link className="camp-brand" href="/" aria-label="返回博笛智家业务管理首页"><span>BD</span><strong>博笛住宅产品研发中心</strong></Link>
         <nav className={mobileNavOpen ? "is-open" : ""} aria-label="造境营功能导航">
-          {NAVIGATION.map(([id, label]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => navigate(id)}>{label}</button>)}
+          {activeNavigation.map(([id, label]) => <button key={id} type="button" aria-current={safeView === id ? "page" : undefined} onClick={() => navigate(id)}>{label}</button>)}
         </nav>
-        <div className="camp-topbar__actions"><span className="camp-version">造境营 · 私有内部试用</span><button type="button" onClick={() => window.print()}>导出评审稿</button></div>
+        <div className="camp-topbar__actions"><span className="camp-version">{publicMode ? "博笛标准住宅 · 正式展示" : "造境营 · 内部工作台"}</span><button type="button" onClick={() => window.print()}>{publicMode ? "导出提案" : "导出评审稿"}</button></div>
       </header>
 
       <div className="camp-view-context" aria-label="当前模块"><span>{context?.[1]}</span><small>{context?.[2]}</small></div>
 
-      {view === "overview" ? <Overview onNavigate={navigate} /> : null}
-      {view === "internal" ? <InternalWorkspace onNavigate={navigate} /> : null}
-      {view === "library" ? <ProductLibrary onNavigate={navigate} /> : null}
-      {view === "custom" ? <ProposalGenerator /> : null}
-      {view === "collaboration" ? <CollaborationWorkspace /> : null}
-      {view === "outcomes" ? <OutcomesWorkspace /> : null}
-      {view === "release" ? <ReleaseReadiness onNavigate={navigate} /> : null}
+      {safeView === "overview" ? <Overview onNavigate={navigate} /> : null}
+      {safeView === "internal" ? <InternalWorkspace onNavigate={navigate} /> : null}
+      {safeView === "library" ? <ProductLibrary onNavigate={navigate} publicMode={publicMode} /> : null}
+      {safeView === "custom" ? <ProposalGenerator publicMode={publicMode} /> : null}
+      {safeView === "collaboration" ? <CollaborationWorkspace /> : null}
+      {safeView === "outcomes" ? <OutcomesWorkspace /> : null}
+      {safeView === "release" ? <ReleaseReadiness onNavigate={navigate} /> : null}
 
       <footer className="camp-footer"><div><span>BD</span><strong>博笛智家 · 住宅产品研发中心</strong></div><p>所有户型、面积、效果与预算在正式对外使用前，必须经过现场、设计、工程、财务及版本审核。</p><Link href="/">返回全链路业务管理</Link></footer>
     </main>

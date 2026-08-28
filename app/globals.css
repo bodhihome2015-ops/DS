@@ -1998,6 +1998,7 @@ tbody tr:last-child td {
 .camp-button--ghost { color: var(--camp-forest) !important; background: transparent !important; }
 .camp-button--quiet { color: var(--camp-forest); background: #fff; }
 .camp-button--light { border-color: #fff; color: var(--camp-forest); background: #fff; }
+.camp-session-loading { display: grid; min-height: 100vh; place-items: center; color: #6c7975; background: #f3eee4; font-size: 13px; }
 .camp-text-button { padding: 0; border: 0; color: var(--camp-forest); background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .camp-hero__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 32px; }
 .camp-hero__actions button { min-height: 44px; padding: 0 18px; border: 1px solid var(--camp-forest); border-radius: 2px; color: #fff; background: var(--camp-forest); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -2265,6 +2266,9 @@ tbody tr:last-child td {
 .camp-studio-upload__form em,
 .camp-studio-fields em { color: var(--camp-clay); font-style: normal; font-size: 9px; }
 .camp-studio-upload__form small { color: #7b8783; font-size: 9px; font-weight: 500; }
+.camp-public-privacy { padding: 16px; border: 1px solid rgba(23,44,39,.18); color: #53645e; background: #edf2ed; }
+.camp-public-privacy strong { font-size: 11px; }
+.camp-public-privacy p { margin: 5px 0 0; color: #6b7773; font-size: 10px; line-height: 1.65; }
 .camp-library-empty--compact { min-height: 220px; border: 1px solid rgba(23,44,39,.16); background: rgba(255,255,255,.42); }
 .camp-evidence-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid rgba(23,44,39,.18); border-left: 1px solid rgba(23,44,39,.18); }
 .camp-evidence-list article { display: flex; min-height: 190px; padding: 20px; flex-direction: column; border-right: 1px solid rgba(23,44,39,.18); border-bottom: 1px solid rgba(23,44,39,.18); background: rgba(255,255,255,.52); }

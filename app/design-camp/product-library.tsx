@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { getRecords, type BusinessRecord } from "@/app/lib/records";
+import { getPublicProducts, getRecords, type BusinessRecord } from "@/app/lib/records";
 import { FAQS, PRODUCT_DRAFT } from "./data";
 import { ExternalPlanProposal, StandardPlanStudio } from "./standard-plan-studio";
 import type { CampView } from "./types";
 
-type ProductLibraryProps = { onNavigate: (view: CampView) => void };
+type ProductLibraryProps = { onNavigate: (view: CampView) => void; publicMode?: boolean };
 type MediaTab = "一层平面" | "二层平面" | "建筑外观" | "核心空间" | "结构体系";
 
 const MEDIA_TABS: MediaTab[] = ["一层平面", "二层平面", "建筑外观", "核心空间", "结构体系"];
@@ -32,7 +32,7 @@ function MediaStage({ tab }: { tab: MediaTab }) {
   return <div className="camp-media-placeholder"><span>11</span><strong>核心空间效果待视觉团队完成</strong><p>需要客厅、餐厨、主卧、老人房、楼梯厅与庭院 4–6 张同语言效果图。</p></div>;
 }
 
-export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
+export function ProductLibrary({ onNavigate, publicMode = false }: ProductLibraryProps) {
   const [mediaTab, setMediaTab] = useState<MediaTab>("一层平面");
   const [showDrafts, setShowDrafts] = useState(false);
   const [query, setQuery] = useState("");
@@ -45,7 +45,7 @@ export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
 
   useEffect(() => {
     let active = true;
-    getRecords("design-camp-standard-product")
+    (publicMode ? getPublicProducts() : getRecords("design-camp-standard-product"))
       .then((records) => {
         if (!active) return;
         const frozen = records.filter((record) => record.status === "已冻结");
@@ -56,23 +56,23 @@ export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
         if (active) setLibraryError(loadError instanceof Error ? loadError.message : "标准户型库加载失败");
       });
     return () => { active = false; };
-  }, [productRefresh]);
+  }, [productRefresh, publicMode]);
 
   return (
     <div className="camp-product-page">
       <section className="camp-library-head">
-        <div><p className="camp-kicker">STANDARD HOME LIBRARY / 标准户型方案库</p><h1>{mode === "showcase" ? "先匹配成熟产品，再决定是否调整" : "把零散资料做成可对外的标准产品"}</h1><p>{mode === "showcase" ? "用宅基地规格与家庭需求筛选，让销售不用先找设计师画图，也能把方案讲清楚。" : "资料归集、文案分析、12 页提案、联合评审与冻结入库在同一个工作区完成。"}</p><div className="camp-library-modes" role="tablist" aria-label="标准户型库模式"><button type="button" role="tab" aria-selected={mode === "showcase"} onClick={() => setMode("showcase")}>客户展示库</button><button type="button" role="tab" aria-selected={mode === "studio"} onClick={() => setMode("studio")}>内部产品工作室</button></div></div>
-        <div className="camp-library-count"><strong>{publishedProducts.length}</strong><span>已审核入库</span><small>1 套候选母版可内部预览</small></div>
+        <div><p className="camp-kicker">STANDARD HOME LIBRARY / 标准户型方案库</p><h1>{mode === "showcase" ? "先匹配成熟产品，再决定是否调整" : "把零散资料做成可对外的标准产品"}</h1><p>{mode === "showcase" ? "用宅基地规格与家庭需求筛选，让销售不用先找设计师画图，也能把方案讲清楚。" : "资料归集、文案分析、12 页提案、联合评审与冻结入库在同一个工作区完成。"}</p>{!publicMode ? <div className="camp-library-modes" role="tablist" aria-label="标准户型库模式"><button type="button" role="tab" aria-selected={mode === "showcase"} onClick={() => setMode("showcase")}>客户展示库</button><button type="button" role="tab" aria-selected={mode === "studio"} onClick={() => setMode("studio")}>内部产品工作室</button></div> : null}</div>
+        <div className="camp-library-count"><strong>{publishedProducts.length}</strong><span>已审核入库</span><small>{publicMode ? "仅展示已冻结正式版本" : "1 套候选母版可内部预览"}</small></div>
       </section>
 
-      {mode === "studio" ? <StandardPlanStudio onProductCreated={() => setProductRefresh((value) => value + 1)} /> : null}
+      {!publicMode && mode === "studio" ? <StandardPlanStudio onProductCreated={() => setProductRefresh((value) => value + 1)} /> : null}
 
       {mode === "showcase" ? <section className="camp-library-filter" aria-label="户型筛选">
         <label><span>搜索产品</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="编号、规格、家庭或风格" /></label>
         <label><span>面宽</span><select><option>全部</option><option>21m（候选）</option></select></label>
         <label><span>层数</span><select><option>全部</option><option>二层</option></select></label>
         <label><span>家庭模型</span><select><option>全部</option><option>三代共居</option></select></label>
-        <label className="camp-switch"><input type="checkbox" checked={showDrafts} onChange={(event) => setShowDrafts(event.target.checked)} /><span>显示内部草案</span></label>
+        {!publicMode ? <label className="camp-switch"><input type="checkbox" checked={showDrafts} onChange={(event) => setShowDrafts(event.target.checked)} /><span>显示内部草案</span></label> : <button className="camp-button" type="button" onClick={() => onNavigate("custom")}>生成定制提案</button>}
       </section> : null}
 
       {mode === "showcase" && libraryError ? <p className="camp-inline-error" role="alert">{libraryError}</p> : null}
@@ -86,7 +86,7 @@ export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
       </> : null}
 
       {mode === "showcase" && publishedProducts.length === 0 && !visible ? (
-        <section className="camp-library-empty"><span>⌂</span><h2>没有符合条件的已入库产品</h2><p>当前仍在建立母版。调整筛选，或先补齐高频宅基地数据。</p><button className="camp-button" type="button" onClick={() => { setQuery(""); setShowDrafts(true); }}>查看候选母版</button></section>
+        <section className="camp-library-empty"><span>⌂</span><h2>标准户型正在审核入库</h2><p>{publicMode ? "正式产品完成图纸、视觉、商务和联合评审后会在这里发布。你可以先生成一份需求提案。" : "当前仍在建立母版。调整筛选，或先补齐高频宅基地数据。"}</p>{publicMode ? <button className="camp-button" type="button" onClick={() => onNavigate("custom")}>生成我的需求提案</button> : <button className="camp-button" type="button" onClick={() => { setQuery(""); setShowDrafts(true); }}>查看候选母版</button>}</section>
       ) : mode === "showcase" && visible ? (
         <>
           <section className="camp-product-hero">

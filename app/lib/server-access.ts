@@ -143,6 +143,10 @@ export async function getAccessPrincipal(request: Request): Promise<AccessPrinci
     .first<{ count: number }>();
 
   if (Number(total?.count ?? 0) === 0) {
+    const bootstrapUserId = (env as typeof env & { BOOTSTRAP_ADMIN_USER_ID?: string }).BOOTSTRAP_ADMIN_USER_ID?.trim();
+    if (identity.userId !== "local-owner" && (!bootstrapUserId || identity.userId !== bootstrapUserId)) {
+      throw new AccessError("该账号尚未加入内部协同成员", 403);
+    }
     await database
       .prepare(`
         INSERT OR IGNORE INTO collaboration_members

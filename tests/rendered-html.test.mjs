@@ -31,12 +31,10 @@ test("server-renders the residential product center", async () => {
   const html = await response.text();
   assert.match(html, /<title>造境营｜住宅产品研发中心｜博笛智家<\/title>/);
   assert.match(html, /博笛住宅产品研发中心/);
-  assert.match(html, /内部工作台/);
   assert.match(html, /标准户型库/);
   assert.match(html, /定制提案/);
-  assert.match(html, /协同权限/);
-  assert.match(html, /成果 1–6/);
-  assert.match(html, /发布中心/);
+  assert.match(html, /正式展示/);
+  assert.doesNotMatch(html, /上传零散资料/);
 });
 
 test("server-renders the replicated business workspace", async () => {
@@ -116,4 +114,19 @@ test("keeps the standard-plan evidence-to-proposal workflow connected", async ()
   assert.match(studioSource, /design-camp-standard-product/);
   assert.match(librarySource, /ExternalPlanProposal/);
   assert.match(librarySource, /record.status === "已冻结"/);
+});
+
+test("separates public showcase reads from authenticated internal writes", async () => {
+  const [sessionSource, publicProductsSource, accessSource, generatorSource] = await Promise.all([
+    readFile(new URL("../app/api/session/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/public-products/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/lib/server-access.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/design-camp/proposal-generator.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(sessionSource, /authenticated: false/);
+  assert.match(publicProductsSource, /status = '已冻结'/);
+  assert.match(publicProductsSource, /publicData/);
+  assert.match(accessSource, /BOOTSTRAP_ADMIN_USER_ID/);
+  assert.match(generatorSource, /公开模式只在当前浏览器生成预览/);
+  assert.match(generatorSource, /if \(!publicMode\)/);
 });
