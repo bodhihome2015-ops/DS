@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+async function render(pathname = "/") {
+  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
+  const { default: worker } = await import(workerUrl.href);
+
+  return worker.fetch(
+    new Request(`http://localhost${pathname}`, {
+      headers: { accept: "text/html" },
+    }),
+    {
+      ASSETS: {
+        fetch: async () => new Response("Not found", { status: 404 }),
+      },
+    },
+    {
+      waitUntil() {},
+      passThroughOnException() {},
+    },
+  );
+}
+
+test("server-renders the residential product center", async () => {
+  const response = await render("/design-camp");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
+
+  const html = await response.text();
+  assert.match(html, /<title>造境营｜住宅产品研发中心｜博笛智家<\/title>/);
+  assert.match(html, /博笛住宅产品研发中心/);
+  assert.match(html, /内部工作台/);
+  assert.match(html, /标准户型库/);
+  assert.match(html, /定制提案/);
+  assert.match(html, /成果 1–6/);
+});
+
+test("server-renders the replicated business workspace", async () => {
+  const response = await render();
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
+
+  const html = await response.text();
+  assert.match(html, /<title>博笛智家｜全链路业务管理<\/title>/);
+  assert.match(html, /博笛智家/);
+  assert.match(html, /经营总览/);
+  assert.match(html, /配置复刻/);
+  assert.match(html, /搜索 51 个功能/);
+  assert.doesNotMatch(html, /Your site is taking shape|Building your site/);
+});
+
+test("keeps the exported application definition connected", async () => {
+  const [definitionSource, pageSource, layoutSource] = await Promise.all([
+    readFile(new URL("../app/data/app-definition.json", import.meta.url), "utf8"),
+    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
+  ]);
+  const definition = JSON.parse(definitionSource);
+  const pages = definition.navigation.flatMap((group) => group.pages);
+
+  assert.equal(definition.navigation.length, 10);
+  assert.equal(pages.length, 51);
+  assert.equal(definition.businessObjects.length, 40);
+  assert.equal(definition.forms.length, 30);
+  assert.equal(definition.dataViews.length, 37);
+  assert.equal(definition.processes.length, 62);
+  assert.match(pageSource, /<ManufacturingApp \/>/);
+  assert.match(layoutSource, /lang="zh-CN"/);
+});
