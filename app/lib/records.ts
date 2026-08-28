@@ -15,6 +15,9 @@ export type BusinessRecord = {
   title: string;
   status: string;
   data: RecordData;
+  projectKey: string;
+  ownerUserId: string;
+  visibility: "project" | "private";
   createdAt: string;
   updatedAt: string;
 };
@@ -62,6 +65,8 @@ export async function createRecord(payload: {
   title: string;
   status: string;
   data: RecordData;
+  projectKey?: string;
+  visibility?: "project" | "private";
 }) {
   const result = await requestJson<{ record: BusinessRecord }>("/api/records", {
     method: "POST",
@@ -95,9 +100,14 @@ export async function seedDemoData() {
   });
 }
 
-export async function uploadFile(file: File): Promise<StoredFile> {
+export async function uploadFile(
+  file: File,
+  options: { projectKey?: string; visibility?: "project" | "private" } = {},
+): Promise<StoredFile> {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("projectKey", options.projectKey ?? "business-operations");
+  formData.append("visibility", options.visibility ?? "project");
 
   const response = await fetch("/api/files", {
     method: "POST",

@@ -2275,6 +2275,53 @@ tbody tr:last-child td {
 .camp-generated-warning strong { color: #88432c; white-space: nowrap; }
 .camp-generated-warning p { margin: 0; color: #725a4c; font-size: 11px; line-height: 1.7; }
 
+.camp-page-hero--collaboration { background: #203b34; }
+.camp-access-signal { display: grid; min-width: 180px; padding: 20px 26px; border-left: 1px solid rgba(255,255,255,.25); }
+.camp-access-signal strong { color: #d9c6a2; font: 650 58px/1 Georgia,serif; }
+.camp-access-signal span { margin-top: 7px; font-weight: 750; }
+.camp-access-signal small { margin-top: 3px; color: rgba(255,255,255,.6); font-size: 10px; }
+.camp-access-summary dl { display: grid; grid-template-columns: repeat(4,1fr); margin: 0; border-top: 1px solid rgba(23,44,39,.18); border-left: 1px solid rgba(23,44,39,.18); }
+.camp-access-summary dl div { display: grid; min-height: 88px; padding: 18px; align-content: center; gap: 6px; border-right: 1px solid rgba(23,44,39,.18); border-bottom: 1px solid rgba(23,44,39,.18); background: rgba(255,255,255,.5); }
+.camp-access-summary dt { color: #75817d; font-size: 9px; }
+.camp-access-summary dd { margin: 0; color: var(--camp-forest); font-size: 15px; font-weight: 750; }
+.camp-collaboration-page .camp-data-table td > strong,
+.camp-collaboration-page .camp-data-table td > small { display: block; }
+.camp-collaboration-page .camp-data-table td > small { margin-top: 3px; color: #7b8783; font-size: 9px; }
+.camp-member-panel { padding-top: 56px; padding-bottom: 56px; }
+.camp-role-matrix tbody td:first-child { color: var(--camp-forest); font-weight: 750; }
+.camp-access-note { display: flex; margin-top: 20px; padding: 18px 20px; gap: 22px; border: 1px solid rgba(186,99,62,.32); background: #fff4eb; }
+.camp-access-note strong { color: #8a462f; white-space: nowrap; }
+.camp-access-note p { margin: 0; color: #74584b; font-size: 11px; line-height: 1.7; }
+
+.camp-page-hero--release { background: #352f29; }
+.camp-release-score { display: grid; min-width: 220px; padding: 20px 28px; border-left: 1px solid rgba(255,255,255,.24); }
+.camp-release-score strong { color: #d9c6a2; font: 650 48px/1 Georgia,serif; }
+.camp-release-score span { margin-top: 8px; font-weight: 750; }
+.camp-release-score small { margin-top: 3px; color: rgba(255,255,255,.58); font-size: 10px; }
+.camp-release-levels { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid rgba(23,44,39,.18); border-left: 1px solid rgba(23,44,39,.18); }
+.camp-release-level { min-height: 230px; padding: 24px; border-right: 1px solid rgba(23,44,39,.18); border-bottom: 1px solid rgba(23,44,39,.18); background: rgba(255,255,255,.5); }
+.camp-release-level > span { color: var(--camp-clay); font: 650 24px/1 Georgia,serif; }
+.camp-release-level > small { float: right; padding: 4px 7px; border: 1px solid rgba(23,44,39,.2); font-size: 9px; }
+.camp-release-level h3 { margin: 54px 0 10px; font: 650 21px/1.25 "Noto Serif SC",serif; }
+.camp-release-level p { margin: 0; color: #63716c; font-size: 11px; line-height: 1.8; }
+.camp-release-level--ready { background: #e3ebe3; }
+.camp-release-level--blocked { background: #f2e6df; }
+.camp-release-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.camp-release-columns > article { min-width: 0; }
+.camp-release-checks { margin: 0; padding: 0; border-top: 1px solid rgba(23,44,39,.18); list-style: none; }
+.camp-release-checks li { display: grid; min-height: 82px; padding: 13px 0; grid-template-columns: 28px minmax(0,1fr) auto; align-items: start; gap: 10px; border-bottom: 1px solid rgba(23,44,39,.15); }
+.camp-release-checks li > span { display: grid; width: 22px; height: 22px; place-items: center; color: #fff; background: var(--camp-forest); font-size: 10px; font-weight: 800; }
+.camp-release-checks strong { font-size: 12px; }
+.camp-release-checks p { margin: 4px 0 0; color: #697671; font-size: 10px; line-height: 1.6; }
+.camp-release-checks li > small { padding-top: 3px; color: #4f655c; font-size: 9px; font-weight: 750; white-space: nowrap; }
+.camp-release-checks--blocked li > span { background: var(--camp-clay); }
+.camp-release-checks--blocked li > small { color: #8a462f; }
+.camp-release-actions { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 40px; color: #fff; background: var(--camp-forest); }
+.camp-release-actions h2 { max-width: 760px; margin: 8px 0 20px; font: 650 clamp(28px,3vw,42px)/1.2 "Noto Serif SC",serif; }
+.camp-release-actions ol { margin: 0; padding-left: 20px; color: rgba(255,255,255,.7); font-size: 11px; line-height: 1.9; }
+.camp-release-actions > div:last-child { display: flex; gap: 9px; }
+.camp-release-actions .camp-button--quiet { border-color: rgba(255,255,255,.35); color: #fff; background: transparent; }
+
 .camp-outcome-workspace { display: grid; grid-template-columns: 250px minmax(0,1fr); min-height: 720px; }
 .camp-outcome-tabs { padding: 24px 12px; border-right: 1px solid rgba(23,44,39,.18); background: #e5ded1; }
 .camp-outcome-tabs button { display: grid; width: 100%; grid-template-columns: 30px 1fr; min-height: 68px; padding: 10px; align-items: center; gap: 8px; border: 0; border-bottom: 1px solid rgba(23,44,39,.13); color: #53625d; background: transparent; text-align: left; font: inherit; cursor: pointer; }
@@ -2380,6 +2427,8 @@ tbody tr:last-child td {
   .camp-process-section ol { grid-template-columns: repeat(2,1fr); }
   .camp-included-band ul { grid-template-columns: repeat(5,minmax(110px,1fr)); overflow-x: auto; }
   .camp-builder-layout { grid-template-columns: 1fr; }
+  .camp-access-summary dl { grid-template-columns: repeat(2,1fr); }
+  .camp-release-columns { grid-template-columns: 1fr; }
   .camp-permission-card { position: static; }
   .camp-outcome-workspace { grid-template-columns: 1fr; }
   .camp-outcome-tabs { display: flex; padding: 10px; overflow-x: auto; border-right: 0; border-bottom: 1px solid rgba(23,44,39,.18); }
@@ -2439,6 +2488,13 @@ tbody tr:last-child td {
   .camp-builder-submit,
   .camp-generated-actions,
   .camp-detail-heading { align-items: stretch; flex-direction: column; }
+  .camp-access-signal { width: 100%; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.25); border-left: 0; }
+  .camp-release-score { width: 100%; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.25); border-left: 0; }
+  .camp-access-summary dl { grid-template-columns: 1fr; }
+  .camp-access-note { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .camp-release-levels { grid-template-columns: 1fr; }
+  .camp-release-actions { grid-template-columns: 1fr; align-items: start; }
+  .camp-release-actions > div:last-child { align-items: stretch; flex-direction: column; }
   .camp-template-layout { min-height: 0; }
   .camp-template-preview { min-height: 360px; aspect-ratio: auto; padding: 22px; }
   .camp-template-preview h3 { font-size: 38px; }

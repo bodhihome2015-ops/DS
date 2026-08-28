@@ -1,4 +1,10 @@
 import { env } from "cloudflare:workers";
+import {
+  accessErrorResponse,
+  assertProjectAccess,
+  getAccessPrincipal,
+  projectKeyForEntity,
+} from "@/app/lib/server-access";
 
 const MAX_ENTITY_ID_LENGTH = 128;
 const MAX_TITLE_LENGTH = 300;
@@ -11,6 +17,9 @@ type RawRecord = {
   title: string;
   status: string;
   data: string;
+  project_key: string;
+  owner_user_id: string;
+  visibility: string;
   created_at: string;
   updated_at: string;
 };
@@ -20,6 +29,8 @@ type RecordPayload = {
   title?: unknown;
   status?: unknown;
   data?: unknown;
+  projectKey?: unknown;
+  visibility?: unknown;
   action?: unknown;
 };
 
@@ -41,6 +52,9 @@ const CREATE_RECORDS_TABLE = `
     title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT '待处理',
     data TEXT NOT NULL DEFAULT '{}',
+    project_key TEXT NOT NULL DEFAULT 'business-operations',
+    owner_user_id TEXT NOT NULL DEFAULT '',
+    visibility TEXT NOT NULL DEFAULT 'project',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   )
@@ -54,6 +68,16 @@ const CREATE_ENTITY_UPDATED_INDEX = `
 const CREATE_ENTITY_STATUS_INDEX = `
   CREATE INDEX IF NOT EXISTS idx_records_entity_status
   ON records (entity_id, status)
+`;
+
+const CREATE_PROJECT_UPDATED_INDEX = `
+  CREATE INDEX IF NOT EXISTS idx_records_project_updated_at
+  ON records (project_key, updated_at, id)
+`;
+
+const CREATE_OWNER_UPDATED_INDEX = `
+  CREATE INDEX IF NOT EXISTS idx_records_owner_updated_at
+  ON records (owner_user_id, updated_at, id)
 `;
 
 let schemaReady: Promise<void> | undefined;
@@ -73,6 +97,21 @@ async function ensureSchema(database: D1Database): Promise<void> {
         database.prepare(CREATE_RECORDS_TABLE),
         database.prepare(CREATE_ENTITY_UPDATED_INDEX),
         database.prepare(CREATE_ENTITY_STATUS_INDEX),
+      ]);
+      const columns = await database.prepare("PRAGMA table_info(records)").all<{ name: string }>();
+      const names = new Set(columns.results.map((column) => column.name));
+      if (!names.has("project_key")) {
+        await database.prepare("ALTER TABLE records ADD COLUMN project_key TEXT NOT NULL DEFAULT 'business-operations'").run();
+      }
+      if (!names.has("owner_user_id")) {
+        await database.prepare("ALTER TABLE records ADD COLUMN owner_user_id TEXT NOT NULL DEFAULT ''").run();
+      }
+      if (!names.has("visibility")) {
+        await database.prepare("ALTER TABLE records ADD COLUMN visibility TEXT NOT NULL DEFAULT 'project'").run();
+      }
+      await database.batch([
+        database.prepare(CREATE_PROJECT_UPDATED_INDEX),
+        database.prepare(CREATE_OWNER_UPDATED_INDEX),
       ]);
       await database.prepare("PRAGMA optimize").run();
     })().catch((error) => {
@@ -181,6 +220,9 @@ function toRecord(row: RawRecord) {
     title: row.title,
     status: row.status,
     data: parseData(row.data),
+    projectKey: row.project_key,
+    ownerUserId: row.owner_user_id,
+    visibility: row.visibility,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -297,8 +339,12 @@ export async function GET(request: Request) {
     const database = getDatabase();
     await ensureSchema(database);
     const url = new URL(request.url);
+    const principal = await getAccessPrincipal(request);
 
     if (url.searchParams.get("summary") === "1") {
+      if (principal.role !== "admin") {
+        return Response.json({ counts: {}, total: 0, pending: 0 });
+      }
       const [totalsResult, countsResult] = await database.batch([
         database.prepare(`
           SELECT
@@ -343,31 +389,37 @@ export async function GET(request: Request) {
     } catch (error) {
       return badRequest(error);
     }
+    const projectKey = projectKeyForEntity(entityId);
+    assertProjectAccess(principal, projectKey, "read");
 
     const query = (url.searchParams.get("q") ?? "").trim().slice(0, 200);
     const statement = query
       ? database
           .prepare(`
-            SELECT id, entity_id, title, status, data, created_at, updated_at
+            SELECT id, entity_id, title, status, data, project_key, owner_user_id, visibility, created_at, updated_at
             FROM records
-            WHERE entity_id = ?1
+            WHERE entity_id = ?1 AND project_key = ?3
+              AND (?4 = 'admin' OR visibility = 'project' OR owner_user_id = ?5)
               AND (title LIKE ?2 OR status LIKE ?2 OR data LIKE ?2)
             ORDER BY updated_at DESC, id DESC
             LIMIT 200
           `)
-          .bind(entityId, `%${query}%`)
+          .bind(entityId, `%${query}%`, projectKey, principal.role, principal.userId)
       : database
           .prepare(`
-            SELECT id, entity_id, title, status, data, created_at, updated_at
+            SELECT id, entity_id, title, status, data, project_key, owner_user_id, visibility, created_at, updated_at
             FROM records
-            WHERE entity_id = ?1
+            WHERE entity_id = ?1 AND project_key = ?2
+              AND (?3 = 'admin' OR visibility = 'project' OR owner_user_id = ?4)
             ORDER BY updated_at DESC, id DESC
             LIMIT 200
           `)
-          .bind(entityId);
+          .bind(entityId, projectKey, principal.role, principal.userId);
     const result = await statement.all<RawRecord>();
     return Response.json({ records: result.results.map(toRecord) });
   } catch (error) {
+    const accessResponse = accessErrorResponse(error);
+    if (accessResponse) return accessResponse;
     return serverError(error);
   }
 }
@@ -387,8 +439,10 @@ export async function POST(request: Request) {
   try {
     const database = getDatabase();
     await ensureSchema(database);
+    const principal = await getAccessPrincipal(request);
 
     if (payload.action === "seed") {
+      assertProjectAccess(principal, "business-operations", "manage");
       const demoIds = demoRecords.map((record) => record.id);
       const existing = await database
         .prepare(`
@@ -404,13 +458,16 @@ export async function POST(request: Request) {
           database
             .prepare(`
               INSERT INTO records
-                (id, entity_id, title, status, data, created_at, updated_at)
-              VALUES (?1, ?2, ?3, ?4, ?5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                (id, entity_id, title, status, data, project_key, owner_user_id, visibility, created_at, updated_at)
+              VALUES (?1, ?2, ?3, ?4, ?5, 'business-operations', ?6, 'project', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
               ON CONFLICT(id) DO UPDATE SET
                 entity_id = excluded.entity_id,
                 title = excluded.title,
                 status = excluded.status,
                 data = excluded.data,
+                project_key = excluded.project_key,
+                owner_user_id = excluded.owner_user_id,
+                visibility = excluded.visibility,
                 updated_at = CURRENT_TIMESTAMP
             `)
             .bind(
@@ -419,6 +476,7 @@ export async function POST(request: Request) {
               record.title,
               record.status,
               JSON.stringify(record.data),
+              principal.userId,
           ),
         ),
       );
@@ -440,19 +498,27 @@ export async function POST(request: Request) {
     const status =
       textField(payload.status, "status", MAX_STATUS_LENGTH, false) ?? "待处理";
     const data = serializeData(payload.data);
+    const projectKey = textField(payload.projectKey, "projectKey", 80, false) ?? projectKeyForEntity(entityId);
+    const visibility = textField(payload.visibility, "visibility", 20, false) ?? "project";
+    if (!(["project", "private"] as const).includes(visibility as "project" | "private")) {
+      return Response.json({ error: "visibility must be project or private" }, { status: 400 });
+    }
+    assertProjectAccess(principal, projectKey, "create");
     const id = crypto.randomUUID();
 
     const record = await database
       .prepare(`
-        INSERT INTO records (id, entity_id, title, status, data)
-        VALUES (?1, ?2, ?3, ?4, ?5)
-        RETURNING id, entity_id, title, status, data, created_at, updated_at
+        INSERT INTO records (id, entity_id, title, status, data, project_key, owner_user_id, visibility)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+        RETURNING id, entity_id, title, status, data, project_key, owner_user_id, visibility, created_at, updated_at
       `)
-      .bind(id, entityId, title, status, data)
+      .bind(id, entityId, title, status, data, projectKey, principal.userId, visibility)
       .first<RawRecord>();
 
     return Response.json({ record: toRecord(record!) }, { status: 201 });
   } catch (error) {
+    const accessResponse = accessErrorResponse(error);
+    if (accessResponse) return accessResponse;
     if (error instanceof Error && /required|must|cannot|Unsupported/.test(error.message)) {
       return badRequest(error);
     }
@@ -501,12 +567,19 @@ export async function PATCH(request: Request) {
     const idParameter = values.length;
     const database = getDatabase();
     await ensureSchema(database);
+    const principal = await getAccessPrincipal(request);
+    const existing = await database
+      .prepare("SELECT project_key, owner_user_id FROM records WHERE id = ?1")
+      .bind(id)
+      .first<{ project_key: string; owner_user_id: string }>();
+    if (!existing) return Response.json({ error: "Record not found" }, { status: 404 });
+    assertProjectAccess(principal, existing.project_key, "update", existing.owner_user_id === principal.userId);
     const record = await database
       .prepare(`
         UPDATE records
         SET ${assignments.join(", ")}
         WHERE id = ?${idParameter}
-        RETURNING id, entity_id, title, status, data, created_at, updated_at
+        RETURNING id, entity_id, title, status, data, project_key, owner_user_id, visibility, created_at, updated_at
       `)
       .bind(...values)
       .first<RawRecord>();
@@ -516,6 +589,8 @@ export async function PATCH(request: Request) {
     }
     return Response.json({ record: toRecord(record) });
   } catch (error) {
+    const accessResponse = accessErrorResponse(error);
+    if (accessResponse) return accessResponse;
     if (error instanceof Error && /required|must|cannot/.test(error.message)) {
       return badRequest(error);
     }
@@ -534,6 +609,13 @@ export async function DELETE(request: Request) {
     )!;
     const database = getDatabase();
     await ensureSchema(database);
+    const principal = await getAccessPrincipal(request);
+    const existing = await database
+      .prepare("SELECT project_key, owner_user_id FROM records WHERE id = ?1")
+      .bind(id)
+      .first<{ project_key: string; owner_user_id: string }>();
+    if (!existing) return Response.json({ error: "Record not found" }, { status: 404 });
+    assertProjectAccess(principal, existing.project_key, "delete", existing.owner_user_id === principal.userId);
     const result = await database
       .prepare("DELETE FROM records WHERE id = ?1")
       .bind(id)
@@ -543,6 +625,8 @@ export async function DELETE(request: Request) {
     }
     return Response.json({ ok: true });
   } catch (error) {
+    const accessResponse = accessErrorResponse(error);
+    if (accessResponse) return accessResponse;
     if (error instanceof Error && /required|must|cannot/.test(error.message)) {
       return badRequest(error);
     }

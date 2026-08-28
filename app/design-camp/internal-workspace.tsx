@@ -36,8 +36,18 @@ export function InternalWorkspace({ onNavigate }: InternalWorkspaceProps) {
   }, []);
 
   useEffect(() => {
-    void loadTasks();
-  }, [loadTasks]);
+    let active = true;
+    getRecords("design-camp-task")
+      .then((nextRecords) => {
+        if (active) setRecords(nextRecords);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "任务加载失败");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const submitTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -46,7 +56,7 @@ export function InternalWorkspace({ onNavigate }: InternalWorkspaceProps) {
     setError("");
     try {
       let stored: StoredFile | null = null;
-      if (attachment) stored = await uploadFile(attachment);
+      if (attachment) stored = await uploadFile(attachment, { projectKey: "design-camp" });
       await createRecord({
         entityId: "design-camp-task",
         title: form.projectName,
@@ -61,6 +71,7 @@ export function InternalWorkspace({ onNavigate }: InternalWorkspaceProps) {
           due: form.due,
           attachment: stored,
         },
+        projectKey: "design-camp",
       });
       setForm(INITIAL_FORM);
       setAttachment(null);

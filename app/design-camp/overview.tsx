@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { createRecord, getRecords, isStoredFile, uploadFile, type BusinessRecord } from "@/app/lib/records";
 import { OUTCOMES } from "./data";
 import type { CampView } from "./types";
@@ -32,8 +33,21 @@ export function Overview({ onNavigate }: OverviewProps) {
   }, []);
 
   useEffect(() => {
-    void loadSources();
-  }, [loadSources]);
+    let active = true;
+    getRecords("design-camp-source")
+      .then((nextSources) => {
+        if (active) setSources(nextSources);
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "资料清单加载失败");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addSources = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -41,12 +55,13 @@ export function Overview({ onNavigate }: OverviewProps) {
     setError("");
     try {
       for (const file of Array.from(files)) {
-        const stored = await uploadFile(file);
+        const stored = await uploadFile(file, { projectKey: "design-camp" });
         await createRecord({
           entityId: "design-camp-source",
           title: file.name,
           status: "待归类",
           data: { file: stored, sourceType: "用户上传", note: "待识别并映射到成果 1–6" },
+          projectKey: "design-camp",
         });
       }
       await loadSources();
@@ -76,7 +91,7 @@ export function Overview({ onNavigate }: OverviewProps) {
           </div>
         </div>
         <div className="camp-hero__visual">
-          <img src="/camp-structure.png" alt="砖混两层住宅结构分解示意" />
+          <Image src="/camp-structure.png" alt="砖混两层住宅结构分解示意" fill sizes="(max-width: 960px) 100vw, 46vw" priority />
           <span>博笛结构产品资料 · 非户型效果图</span>
         </div>
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { FAQS, PRODUCT_DRAFT } from "./data";
 import type { CampView } from "./types";
 
@@ -24,14 +25,14 @@ function SchematicPlan({ floor }: { floor: 1 | 2 }) {
 function MediaStage({ tab }: { tab: MediaTab }) {
   if (tab === "一层平面") return <SchematicPlan floor={1} />;
   if (tab === "二层平面") return <SchematicPlan floor={2} />;
-  if (tab === "结构体系") return <div className="camp-product-image"><img src="/camp-structure.png" alt="砖混两层结构分解示意" /><span>现有砖混结构产品资料 · 用于结构说明，不代表本户型已完成设计</span></div>;
+  if (tab === "结构体系") return <div className="camp-product-image"><Image src="/camp-structure.png" alt="砖混两层结构分解示意" fill sizes="(max-width: 1120px) 100vw, 56vw" /><span>现有砖混结构产品资料 · 用于结构说明，不代表本户型已完成设计</span></div>;
   if (tab === "建筑外观") return <div className="camp-media-placeholder"><span>10</span><strong>建筑外观待主设计师完成</strong><p>需要正立面、主要侧立面、鸟瞰和一张销售级主视觉。</p></div>;
   return <div className="camp-media-placeholder"><span>11</span><strong>核心空间效果待视觉团队完成</strong><p>需要客厅、餐厨、主卧、老人房、楼梯厅与庭院 4–6 张同语言效果图。</p></div>;
 }
 
 export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
   const [mediaTab, setMediaTab] = useState<MediaTab>("一层平面");
-  const [showDrafts, setShowDrafts] = useState(true);
+  const [showDrafts, setShowDrafts] = useState(false);
   const [query, setQuery] = useState("");
   const visible = showDrafts && `${PRODUCT_DRAFT.id} ${PRODUCT_DRAFT.name} ${PRODUCT_DRAFT.site} ${PRODUCT_DRAFT.style}`.includes(query.trim());
 

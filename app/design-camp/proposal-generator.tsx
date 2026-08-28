@@ -87,12 +87,13 @@ export function ProposalGenerator() {
     setGenerated(snapshot);
     try {
       let stored: StoredFile | null = null;
-      if (attachment) stored = await uploadFile(attachment);
+      if (attachment) stored = await uploadFile(attachment, { projectKey: "design-camp" });
       await createRecord({
         entityId: "design-camp-proposal",
         title: `${brief.clientName} · ${brief.site}`,
         status: brief.clientStage.startsWith("一级") ? "标准匹配" : "待内部评审",
         data: { ...brief, attachment: stored, baseline: PRODUCT_DRAFT.id, baselineVersion: PRODUCT_DRAFT.version },
+        projectKey: "design-camp",
       });
     } catch (saveError) {
       setError(`${saveError instanceof Error ? saveError.message : "保存失败"}；已在当前页面生成临时预览。`);

@@ -1,4 +1,4 @@
-export type CampView = "overview" | "internal" | "library" | "custom" | "outcomes";
+export type CampView = "overview" | "internal" | "library" | "custom" | "collaboration" | "outcomes" | "release";
 
 export type GeneratedBrief = {
   productId: string;

@@ -34,7 +34,9 @@ test("server-renders the residential product center", async () => {
   assert.match(html, /内部工作台/);
   assert.match(html, /标准户型库/);
   assert.match(html, /定制提案/);
+  assert.match(html, /协同权限/);
   assert.match(html, /成果 1–6/);
+  assert.match(html, /发布中心/);
 });
 
 test("server-renders the replicated business workspace", async () => {
@@ -77,4 +79,26 @@ test("keeps the expanded client and homestead intake fields", async () => {
   assert.match(source, /红线 \/ 退界 \/ 滴水要求/);
   assert.match(source, /未测量或未审批时只记录线索/);
   assert.match(source, /现场照片、测绘、手绘或需求附件/);
+});
+
+test("enforces server-side project permissions for records and files", async () => {
+  const [accessSource, recordsSource, filesSource] = await Promise.all([
+    readFile(new URL("../app/lib/server-access.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/records/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/files/route.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(accessSource, /oai-authenticated-user-id/);
+  assert.match(accessSource, /assertProjectAccess/);
+  assert.match(recordsSource, /owner_user_id/);
+  assert.match(recordsSource, /visibility = 'project'/);
+  assert.match(filesSource, /uploaded_files/);
+  assert.match(filesSource, /该文件仅上传者可查看/);
+});
+
+test("separates internal release readiness from customer-facing approval", async () => {
+  const source = await readFile(new URL("../app/design-camp/release-readiness.tsx", import.meta.url), "utf8");
+  assert.match(source, /私有内部试用/);
+  assert.match(source, /多人协同使用/);
+  assert.match(source, /客户正式展示/);
+  assert.match(source, /当前候选母版不能作为正式户型销售/);
 });
