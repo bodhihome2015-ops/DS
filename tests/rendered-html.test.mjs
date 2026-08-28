@@ -69,3 +69,12 @@ test("keeps the exported application definition connected", async () => {
   assert.match(pageSource, /<ManufacturingApp \/>/);
   assert.match(layoutSource, /lang="zh-CN"/);
 });
+
+test("keeps the expanded client and homestead intake fields", async () => {
+  const source = await readFile(new URL("../app/design-camp/proposal-generator.tsx", import.meta.url), "utf8");
+  assert.match(source, /家庭与分层空间/);
+  assert.match(source, /宅基地与周边条件/);
+  assert.match(source, /红线 \/ 退界 \/ 滴水要求/);
+  assert.match(source, /未测量或未审批时只记录线索/);
+  assert.match(source, /现场照片、测绘、手绘或需求附件/);
+});

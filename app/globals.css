@@ -2224,6 +2224,25 @@ tbody tr:last-child td {
 .camp-builder-form__heading { display: flex; grid-column: 1/-1; align-items: end; justify-content: space-between; margin-bottom: 8px; }
 .camp-builder-form__heading h2 { margin: 0; font: 650 28px/1.2 "Noto Serif SC",serif; }
 .camp-builder-form__heading > span { color: #7d8985; font-size: 10px; }
+.camp-brief-section { min-width: 0; margin: 0; padding: 0; border: 1px solid rgba(23,44,39,.18); background: rgba(255,255,255,.42); }
+.camp-brief-section > legend,
+.camp-brief-section > summary { width: 100%; padding: 16px 18px; align-items: center; gap: 10px; color: var(--camp-ink); background: #e8e2d7; list-style: none; }
+.camp-brief-section > legend { display: grid; grid-template-columns: 28px auto minmax(0,1fr); }
+.camp-brief-section > summary { display: grid; min-height: 58px; grid-template-columns: 28px auto minmax(0,1fr) 18px; cursor: pointer; }
+.camp-brief-section > summary::-webkit-details-marker { display: none; }
+.camp-brief-section > summary::after { content: "+"; color: var(--camp-clay); font-size: 20px; font-weight: 400; text-align: right; }
+.camp-brief-section[open] > summary::after { content: "−"; }
+.camp-brief-section > legend > span,
+.camp-brief-section > summary > span { color: var(--camp-clay); font: 650 17px/1 Georgia,serif; }
+.camp-brief-section > legend > strong,
+.camp-brief-section > summary > strong { font-size: 13px; }
+.camp-brief-section > legend > small,
+.camp-brief-section > summary > small { color: #73807b; font-size: 10px; font-weight: 500; }
+.camp-brief-section--verify > summary { background: #e2e9e2; }
+.camp-brief-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 20px; gap: 17px; }
+.camp-builder-form label > span em { margin-left: 6px; padding: 2px 5px; border: 1px solid #baa78f; color: #785b42; background: #faf5ec; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+.camp-brief-section--verify label > span em { border-color: #8fa58f; color: #3e674f; background: #eff5ef; }
+.camp-field-help { color: #7b8783; font-size: 9px; font-weight: 500; line-height: 1.6; letter-spacing: 0; }
 .camp-builder-submit { display: flex; align-items: center; gap: 16px; }
 .camp-builder-submit p { max-width: 480px; margin: 0; color: #78847f; font-size: 10px; line-height: 1.6; }
 .camp-permission-card { position: sticky; top: 92px; padding: 28px; border: 1px solid rgba(23,44,39,.2); background: #fff; }
@@ -2411,6 +2430,12 @@ tbody tr:last-child td {
   .camp-library-filter { grid-template-columns: 1fr; padding: 18px 16px; }
   .camp-builder-layout { padding: 30px 16px 60px; }
   .camp-builder-form { padding: 18px; }
+  .camp-brief-grid { grid-template-columns: 1fr; padding: 16px; }
+  .camp-brief-section > legend,
+  .camp-brief-section > summary { align-items: start; grid-template-columns: 26px minmax(0,1fr) 18px; }
+  .camp-brief-section > legend > small,
+  .camp-brief-section > summary > small { grid-column: 2/-1; }
+  .camp-brief-section > legend > small { padding-right: 18px; }
   .camp-builder-submit,
   .camp-generated-actions,
   .camp-detail-heading { align-items: stretch; flex-direction: column; }
