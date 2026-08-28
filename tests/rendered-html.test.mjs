@@ -102,3 +102,18 @@ test("separates internal release readiness from customer-facing approval", async
   assert.match(source, /客户正式展示/);
   assert.match(source, /当前候选母版不能作为正式户型销售/);
 });
+
+test("keeps the standard-plan evidence-to-proposal workflow connected", async () => {
+  const [studioSource, librarySource] = await Promise.all([
+    readFile(new URL("../app/design-camp/standard-plan-studio.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/design-camp/product-library.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(studioSource, /十类资料，对应十二页提案/);
+  assert.match(studioSource, /系统不会把未读取的图纸、图片或未确认参数写成事实/);
+  assert.match(studioSource, /生成文案分析与 12 页提案/);
+  assert.match(studioSource, /冻结并进入客户展示库/);
+  assert.match(studioSource, /design-camp-standard-source/);
+  assert.match(studioSource, /design-camp-standard-product/);
+  assert.match(librarySource, /ExternalPlanProposal/);
+  assert.match(librarySource, /record.status === "已冻结"/);
+});

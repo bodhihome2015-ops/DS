@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import { getRecords, type BusinessRecord } from "@/app/lib/records";
 import { FAQS, PRODUCT_DRAFT } from "./data";
+import { ExternalPlanProposal, StandardPlanStudio } from "./standard-plan-studio";
 import type { CampView } from "./types";
 
 type ProductLibraryProps = { onNavigate: (view: CampView) => void };
@@ -34,26 +36,58 @@ export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
   const [mediaTab, setMediaTab] = useState<MediaTab>("一层平面");
   const [showDrafts, setShowDrafts] = useState(false);
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<"showcase" | "studio">("showcase");
+  const [productRefresh, setProductRefresh] = useState(0);
+  const [publishedProducts, setPublishedProducts] = useState<BusinessRecord[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<BusinessRecord | null>(null);
+  const [libraryError, setLibraryError] = useState("");
   const visible = showDrafts && `${PRODUCT_DRAFT.id} ${PRODUCT_DRAFT.name} ${PRODUCT_DRAFT.site} ${PRODUCT_DRAFT.style}`.includes(query.trim());
+
+  useEffect(() => {
+    let active = true;
+    getRecords("design-camp-standard-product")
+      .then((records) => {
+        if (!active) return;
+        const frozen = records.filter((record) => record.status === "已冻结");
+        setPublishedProducts(frozen);
+        setSelectedProduct((current) => current ?? frozen[0] ?? null);
+      })
+      .catch((loadError) => {
+        if (active) setLibraryError(loadError instanceof Error ? loadError.message : "标准户型库加载失败");
+      });
+    return () => { active = false; };
+  }, [productRefresh]);
 
   return (
     <div className="camp-product-page">
       <section className="camp-library-head">
-        <div><p className="camp-kicker">STANDARD HOME LIBRARY / 标准户型方案库</p><h1>先匹配成熟产品，再决定是否调整</h1><p>用宅基地规格与家庭需求筛选，让销售不用先找设计师画图，也能把方案讲清楚。</p></div>
-        <div className="camp-library-count"><strong>0</strong><span>已审核入库</span><small>1 套候选母版可内部预览</small></div>
+        <div><p className="camp-kicker">STANDARD HOME LIBRARY / 标准户型方案库</p><h1>{mode === "showcase" ? "先匹配成熟产品，再决定是否调整" : "把零散资料做成可对外的标准产品"}</h1><p>{mode === "showcase" ? "用宅基地规格与家庭需求筛选，让销售不用先找设计师画图，也能把方案讲清楚。" : "资料归集、文案分析、12 页提案、联合评审与冻结入库在同一个工作区完成。"}</p><div className="camp-library-modes" role="tablist" aria-label="标准户型库模式"><button type="button" role="tab" aria-selected={mode === "showcase"} onClick={() => setMode("showcase")}>客户展示库</button><button type="button" role="tab" aria-selected={mode === "studio"} onClick={() => setMode("studio")}>内部产品工作室</button></div></div>
+        <div className="camp-library-count"><strong>{publishedProducts.length}</strong><span>已审核入库</span><small>1 套候选母版可内部预览</small></div>
       </section>
 
-      <section className="camp-library-filter" aria-label="户型筛选">
+      {mode === "studio" ? <StandardPlanStudio onProductCreated={() => setProductRefresh((value) => value + 1)} /> : null}
+
+      {mode === "showcase" ? <section className="camp-library-filter" aria-label="户型筛选">
         <label><span>搜索产品</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="编号、规格、家庭或风格" /></label>
         <label><span>面宽</span><select><option>全部</option><option>21m（候选）</option></select></label>
         <label><span>层数</span><select><option>全部</option><option>二层</option></select></label>
         <label><span>家庭模型</span><select><option>全部</option><option>三代共居</option></select></label>
         <label className="camp-switch"><input type="checkbox" checked={showDrafts} onChange={(event) => setShowDrafts(event.target.checked)} /><span>显示内部草案</span></label>
-      </section>
+      </section> : null}
 
-      {!visible ? (
+      {mode === "showcase" && libraryError ? <p className="camp-inline-error" role="alert">{libraryError}</p> : null}
+
+      {mode === "showcase" && publishedProducts.length > 0 && !showDrafts ? <>
+        <section className="camp-published-library" aria-labelledby="published-library-heading">
+          <div className="camp-section-heading"><div><p className="camp-kicker">APPROVED PRODUCTS / 已冻结产品</p><h2 id="published-library-heading">客户可查看的标准户型</h2></div><p>这里只出现已完成资料门槛与联合评审的版本。</p></div>
+          <div className="camp-published-library__cards">{publishedProducts.map((record) => <button type="button" className={selectedProduct?.id === record.id ? "is-active" : ""} key={record.id} onClick={() => setSelectedProduct(record)}><span>{record.status}</span><strong>{record.title}</strong><small>{String(record.data.version || "版本待补")} · 证据覆盖 {String(record.data.coverage || "待统计")}</small><b>查看完整提案 ↗</b></button>)}</div>
+        </section>
+        {selectedProduct ? <ExternalPlanProposal record={selectedProduct} /> : null}
+      </> : null}
+
+      {mode === "showcase" && publishedProducts.length === 0 && !visible ? (
         <section className="camp-library-empty"><span>⌂</span><h2>没有符合条件的已入库产品</h2><p>当前仍在建立母版。调整筛选，或先补齐高频宅基地数据。</p><button className="camp-button" type="button" onClick={() => { setQuery(""); setShowDrafts(true); }}>查看候选母版</button></section>
-      ) : (
+      ) : mode === "showcase" && visible ? (
         <>
           <section className="camp-product-hero">
             <div className="camp-product-copy">
@@ -105,7 +139,7 @@ export function ProductLibrary({ onNavigate }: ProductLibraryProps) {
 
           <section className="camp-product-section camp-faq" aria-labelledby="faq-heading"><div><p className="camp-kicker">FAQ / 常见问题</p><h2 id="faq-heading">展示前先把边界讲清楚</h2></div><div>{FAQS.map(([question, answer], index) => <details key={question} open={index === 0}><summary>{question}<span aria-hidden="true">＋</span></summary><p>{answer}</p></details>)}</div></section>
         </>
-      )}
+      ) : null}
     </div>
   );
 }
