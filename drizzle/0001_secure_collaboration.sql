@@ -23,21 +23,12 @@ CREATE TABLE `project_access` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `idx_project_access_member_project` ON `project_access` (`member_id`,`project_key`);--> statement-breakpoint
 CREATE INDEX `idx_project_access_project` ON `project_access` (`project_key`,`access_level`);--> statement-breakpoint
-CREATE TABLE `records` (
-	`id` text PRIMARY KEY NOT NULL,
-	`entity_id` text NOT NULL,
-	`title` text NOT NULL,
-	`status` text DEFAULT '待处理' NOT NULL,
-	`data` text DEFAULT '{}' NOT NULL,
-	`project_key` text DEFAULT 'business-operations' NOT NULL,
-	`owner_user_id` text DEFAULT '' NOT NULL,
-	`visibility` text DEFAULT 'project' NOT NULL,
-	`created_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL,
-	`updated_at` text DEFAULT CURRENT_TIMESTAMP NOT NULL
-);
+ALTER TABLE `records` ADD `project_key` text DEFAULT 'business-operations' NOT NULL;
 --> statement-breakpoint
-CREATE INDEX `idx_records_entity_updated_at` ON `records` (`entity_id`,`updated_at`,`id`);--> statement-breakpoint
-CREATE INDEX `idx_records_entity_status` ON `records` (`entity_id`,`status`);--> statement-breakpoint
+ALTER TABLE `records` ADD `owner_user_id` text DEFAULT '' NOT NULL;
+--> statement-breakpoint
+ALTER TABLE `records` ADD `visibility` text DEFAULT 'project' NOT NULL;
+--> statement-breakpoint
 CREATE INDEX `idx_records_project_updated_at` ON `records` (`project_key`,`updated_at`);--> statement-breakpoint
 CREATE INDEX `idx_records_owner_updated_at` ON `records` (`owner_user_id`,`updated_at`);--> statement-breakpoint
 CREATE TABLE `uploaded_files` (
